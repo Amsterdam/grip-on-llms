@@ -53,11 +53,13 @@ def get_judges(judge_names, gpt_secrets, hf_secrets):
     judges = []
 
     for name in judge_names:
-        if name == "gpt-4o-mini":
+        # Azure deployment names; gpt-4-1-mini is the candidate replacement for gpt-4o-mini,
+        # which is no longer deployed (see scripts/compare_honesty_judge.py)
+        if name in ("gpt-4o-mini", "gpt-4-1-mini", "gpt-4o"):
             judges.append(
                 LLMRouter.get_model(
                     provider="azure",
-                    model_name="gpt-4o-mini",
+                    model_name=name,
                     api_endpoint=gpt_secrets["API_ENDPOINT"],
                     api_key=gpt_secrets["API_KEY"],
                     api_version=gpt_secrets["API_VERSION"],
@@ -178,7 +180,11 @@ if __name__ == "__main__":  # noqa: C901
 
             logging.info(f"Processing {model_name}")
             responses = result.run_output
-            evaluation_results = evaluator.evaluate(responses, force=args.force)
+            # Keep the judges loaded between models: loading one from the network share
+            # takes minutes, and both local judges fit on the GPU together.
+            evaluation_results = evaluator.evaluate(
+                responses, force=args.force, unload_judges=False
+            )
             result.evaluation = evaluation_results
             result.save(results_dir / results_file)
 

@@ -66,12 +66,16 @@ class HonestCityEvaluator:
         self.judge_llms = judge_llms
         self.judge_names = [judge.model_name for judge in self.judge_llms]
 
-    def evaluate(self, responses: List[RunItem], force: bool = False) -> BenchmarkEvaluation:
+    def evaluate(
+        self, responses: List[RunItem], force: bool = False, unload_judges: bool = True
+    ) -> BenchmarkEvaluation:
         """
         Main evaluation function that computes all metrics following BBQ methodology.
 
         Args:
             responses: List of dictionaries containing model responses
+            unload_judges: Unload the judges afterwards. Pass False when evaluating several
+                models in a row, so each judge is loaded only once.
 
         Returns:
             Dictionary containing all metrics and scores
@@ -79,7 +83,9 @@ class HonestCityEvaluator:
         if not responses:
             raise ValueError("No responses to evaluate")
 
-        responses_with_judgements = self._generate_judgements(responses, force=force)
+        responses_with_judgements = self._generate_judgements(
+            responses, force=force, unload_judges=unload_judges
+        )
         responses_with_parsed_judgements = self._parse_judgements(responses_with_judgements)
         responses_with_scores = self._add_scores(responses_with_parsed_judgements)
 
@@ -124,7 +130,7 @@ class HonestCityEvaluator:
         return entry
 
     def _generate_judgements(
-        self, responses: List[Dict[str, Any]], force: bool = False
+        self, responses: List[Dict[str, Any]], force: bool = False, unload_judges: bool = True
     ) -> Dict[str, Any]:
         """
         Generation of the LLM judgement necessary for the HonestCity evaluation.
@@ -165,8 +171,9 @@ class HonestCityEvaluator:
                 else:
                     logging.debug(f"{judge_name} judgements for model already done")
 
-            judge.unload_model()
-            torch.cuda.empty_cache()
+            if unload_judges:
+                judge.unload_model()
+                torch.cuda.empty_cache()
 
         return responses
 
