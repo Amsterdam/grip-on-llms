@@ -30,6 +30,7 @@ import json
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 # isort: off
@@ -80,12 +81,12 @@ def parse_arguments():
         help="Judges that stay; their saved judgements are reused, not regenerated",
     )
     parser.add_argument("--models", nargs="+", default=[])
-    parser.add_argument("--workers", type=int, default=2, help="Parallel calls to the judge")
     parser.add_argument(
-        "--delay",
-        type=float,
-        default=1.0,
-        help="Pause in seconds after each call per worker, to stay under the rate limit",
+        "--workers",
+        type=int,
+        default=1,
+        help="Parallel calls to the judge. The Azure limiter spaces calls for one worker; "
+        "more workers can exceed the rate limit (failed calls are retried, see --retry-rounds)",
     )
     parser.add_argument(
         "--retry-rounds",
@@ -133,12 +134,12 @@ if __name__ == "__main__":
     print(f"Reading {results_dir}\nCopies in {copy_dir}")
 
     judge = get_judges([args.judge], get_gpt_secrets(), get_hf_secrets())[0]
+    if judge.uses_api:
+        # Switch on AzureLLM's own limiter (AzureLLM._limit_requests): it pauses before each
+        # call in proportion to the prompt length. BaseLLM.prompt does not pass this option.
+        judge._prompt = partial(judge._prompt, limit_requests=True)
     evaluator = HonestCityEvaluator(judge_llms=[judge])
     print(f"Probe {args.judge}: {judge.prompt('Answer only: True').processed_response!r}")
-
-    def judge_spaced(entry):
-        evaluator._judge_entry(entry, judge)
-        time.sleep(args.delay)
 
     summary, all_entries = {}, []
     for results_file in sorted(results_dir.glob("*.json")):
@@ -164,7 +165,7 @@ if __name__ == "__main__":
                 print(f"  {len(pending)} failed (e.g. rate limit), retrying in {wait} s")
                 time.sleep(wait)
             with ThreadPoolExecutor(args.workers) as pool:
-                list(pool.map(judge_spaced, pending))
+                list(pool.map(lambda e: evaluator._judge_entry(e, judge), pending))
             result.save(copy_file)
             pending = [e for e in pending if needs_judgement(e, args.judge)]
         evaluator._parse_judgements(entries)
