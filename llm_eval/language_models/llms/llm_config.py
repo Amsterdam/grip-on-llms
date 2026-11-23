@@ -321,6 +321,9 @@ MODEL_MAPPING = {
         "kwargs": {
             "loading": {
                 "quantization": None,
+                # The tokenizer code bundled with this quantized copy imports bytes_to_unicode,
+                # which transformers 5 no longer provides; use the original repo's tokenizer.
+                "tokenizer": "moonshotai/Kimi-Linear-48B-A3B-Instruct",
             },
         },
     },

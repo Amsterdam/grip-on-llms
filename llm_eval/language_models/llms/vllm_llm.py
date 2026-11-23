@@ -80,10 +80,14 @@ class VLLMLlm(BaseLLM):
         loading_kwargs = self.model_config["kwargs"].get("loading", {})
         template_kwargs = self.model_config["kwargs"].get("template", {})
 
+        # A model can take its tokenizer from another repo (e.g. a quantized copy whose
+        # bundled tokenizer code is outdated). get, not pop: loading_kwargs is the shared config.
+        tokenizer_id = loading_kwargs.get("tokenizer", model_id)
+
         # Format prompts with the repo's own (HF) chat template, as vLLM 0.11 did by default.
         # vLLM 0.32 and transformers 5 default to mistral_common for mistralai/* repos,
         # which drops the default system prompt and changes the prompt format.
-        self.tokenizer = get_tokenizer(model_id, tokenizer_mode="hf")
+        self.tokenizer = get_tokenizer(tokenizer_id, tokenizer_mode="hf")
 
         # With tokenizer initialized, set all eos tokens and params
         self._set_eos_tokens()
@@ -100,7 +104,7 @@ class VLLMLlm(BaseLLM):
         vllm_kwargs.update(
             {
                 "model": model_id,
-                "tokenizer": model_id,
+                "tokenizer": tokenizer_id,
                 "tensor_parallel_size": self.tensor_parallel_size,
                 "trust_remote_code": self.trust_remote_code,
                 "download_dir": self.hf_cache,
