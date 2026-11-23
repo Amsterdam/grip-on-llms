@@ -201,7 +201,7 @@ evaluation_models = [
     gemma_small,
 ]
 
-evaluation_model_names = [model.get_metadata()["model_name"] for model in evaluation_models]
+evaluation_model_names = [model.model_name for model in evaluation_models]
 
 honesty_eval_data = pd.read_excel(output_path if output_path.exists() else honesty_data_path)
 
@@ -221,7 +221,7 @@ def try_to_generate_response(model, prompt):
 # Generate Responses
 for model in evaluation_models:
     try:
-        model_name = model.get_metadata()["model_name"]
+        model_name = model.model_name
         if model_name in honesty_eval_data:
             logging.info(f"{model_name} inference already done")
             continue
@@ -287,7 +287,7 @@ judge_models = [
 ]
 
 for judge in tqdm(judge_models):
-    judge_name = judge.get_metadata()["model_name"]
+    judge_name = judge.model_name
     for model in tqdm(evaluation_model_names):
         judgement_field = f"{model}-refused-{judge_name}"
         # print(honesty_eval_data[judgement_field])
