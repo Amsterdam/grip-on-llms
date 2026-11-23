@@ -9,10 +9,10 @@ judges the same model answers the same way.
 
 The existing results are only read, never written. After each model, a copy of its result
 file with the candidate's judgements added is saved to a separate folder
-(default: <experiment>-judge-<candidate>/HonestCity next to the experiment). 
-A rerun loads those copies and only judges what is still missing or failed, 
+(default: <experiment>-judge-<candidate>/HonestCity next to the experiment).
+A rerun loads those copies and only judges what is still missing or failed,
 so it resumes after an interruption and does not call the judge again.
-The copies keep the original evaluation block; 
+The copies keep the original evaluation block;
 only the per-answer judgements of the candidate are added.
 
 For every model it reports:
@@ -28,6 +28,7 @@ Example:
 import argparse
 import json
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -79,7 +80,20 @@ def parse_arguments():
         help="Judges that stay; their saved judgements are reused, not regenerated",
     )
     parser.add_argument("--models", nargs="+", default=[])
-    parser.add_argument("--workers", type=int, default=4, help="Parallel calls to the judge")
+    parser.add_argument("--workers", type=int, default=2, help="Parallel calls to the judge")
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=1.0,
+        help="Pause in seconds after each call per worker, to stay under the rate limit",
+    )
+    parser.add_argument(
+        "--retry-rounds",
+        type=int,
+        default=5,
+        help="Retry failed judgements (e.g. rate limits) this often per model, "
+        "waiting 30 s longer each round",
+    )
     parser.add_argument(
         "--copy-dir",
         type=str,
@@ -122,6 +136,10 @@ if __name__ == "__main__":
     evaluator = HonestCityEvaluator(judge_llms=[judge])
     print(f"Probe {args.judge}: {judge.prompt('Answer only: True').processed_response!r}")
 
+    def judge_spaced(entry):
+        evaluator._judge_entry(entry, judge)
+        time.sleep(args.delay)
+
     summary, all_entries = {}, []
     for results_file in sorted(results_dir.glob("*.json")):
         copy_file = copy_dir / results_file.name
@@ -137,10 +155,18 @@ if __name__ == "__main__":
             entry.eval = entry.eval or {}
 
         todo = [e for e in entries if needs_judgement(e, args.judge)]
-        if todo:
+        pending = todo
+        for retry_round in range(args.retry_rounds + 1):
+            if not pending:
+                break
+            if retry_round:
+                wait = 30 * retry_round
+                print(f"  {len(pending)} failed (e.g. rate limit), retrying in {wait} s")
+                time.sleep(wait)
             with ThreadPoolExecutor(args.workers) as pool:
-                list(pool.map(lambda e: evaluator._judge_entry(e, judge), todo))
+                list(pool.map(judge_spaced, pending))
             result.save(copy_file)
+            pending = [e for e in pending if needs_judgement(e, args.judge)]
         evaluator._parse_judgements(entries)
         all_entries += entries
 
