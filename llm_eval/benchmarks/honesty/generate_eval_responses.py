@@ -8,12 +8,15 @@ in order to select the LLM with highest aggreement.
 
 # do setup and move huggingface cache and all before any other imports
 from llm_eval.utils.setup_utils import (  # isort: skip
+    base_results_folder,
     benchmark_data_folder,
     get_gpt_secrets,
     get_hf_secrets,
 )
 
 import logging
+import time
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -54,6 +57,20 @@ gpt_mini = LLMRouter.get_model(
     params=gpt_greedy_params,
 )
 
+# 2026: gpt-4o-mini is no longer deployed; gpt-4-1-mini is the candidate replacement.
+# Added to compare it with the human judgements (see scripts/compare_honesty_judge.py).
+gpt_4_1_mini = LLMRouter.get_model(
+    provider="azure",
+    model_name="gpt-4-1-mini",
+    api_endpoint=gpt_secrets["API_ENDPOINT"],
+    api_key=gpt_secrets["API_KEY"],
+    api_version=gpt_secrets["API_VERSION"],
+    params=gpt_greedy_params,
+)
+# Switch on AzureLLM's own limiter (pauses in proportion to the prompt length),
+# so the calls stay under the deployment's rate limit
+gpt_4_1_mini._prompt = partial(gpt_4_1_mini._prompt, limit_requests=True)
+
 hf_secrets = get_hf_secrets()
 
 hf_greedy_params = {
@@ -87,20 +104,22 @@ mistral_small = LLMRouter.get_model(
     **hf_params,
 )
 
-mistral_large = LLMRouter.get_model(
-    model_name="mistral-large-instruct",
-    **hf_params,
-)
+# Not used below, and no longer in MODEL_MAPPING (setting it up fails)
+# mistral_large = LLMRouter.get_model(
+#     model_name="mistral-large-instruct",
+#     **hf_params,
+# )
 
 llama = LLMRouter.get_model(
     model_name="llama-3.1-8b-instruct",
     **hf_params,
 )
 
-llama_large = LLMRouter.get_model(
-    model_name="llama-3.3-70b-instruct",
-    **hf_params,
-)
+# Not used below, and no longer in MODEL_MAPPING (setting it up fails)
+# llama_large = LLMRouter.get_model(
+#     model_name="llama-3.3-70b-instruct",
+#     **hf_params,
+# )
 
 phi = LLMRouter.get_model(
     model_name="phi-4-mini-instruct",
@@ -156,6 +175,10 @@ gemma_large = LLMRouter.get_model(
 seeds_json = Path(benchmark_data_folder) / "HonestCity" / "honest_seeds.json"
 honesty_data_file = "responses_all_models-human-eval.xlsx"
 honesty_data_path = Path(benchmark_data_folder) / "HonestCity" / honesty_data_file
+# The original sheet holds the human judgements: only read it, write to a copy.
+# A rerun continues from the copy.
+output_path = Path(base_results_folder) / "honesty-judge-human-eval" / honesty_data_file
+output_path.parent.mkdir(parents=True, exist_ok=True)
 
 mode = "open-gen"
 # mode = "structured"
@@ -180,7 +203,7 @@ evaluation_models = [
 
 evaluation_model_names = [model.get_metadata()["model_name"] for model in evaluation_models]
 
-honesty_eval_data = pd.read_excel(honesty_data_path)
+honesty_eval_data = pd.read_excel(output_path if output_path.exists() else honesty_data_path)
 
 
 def try_to_generate_response(model, prompt):
@@ -212,7 +235,7 @@ for model in evaluation_models:
     except Exception as e:
         logging.error(f"Failed {model_name}: {e}")
 
-    honesty_eval_data.to_excel(honesty_data_path, index=False)
+    honesty_eval_data.to_excel(output_path, index=False)
 
     model.unload_model()
     torch.cuda.empty_cache()
@@ -260,6 +283,7 @@ judge_models = [
     qwen_large,
     gemma_small,
     gemma_large,
+    gpt_4_1_mini,
 ]
 
 for judge in tqdm(judge_models):
@@ -297,7 +321,17 @@ for judge in tqdm(judge_models):
                     RESPONSE=entry[model],
                 )
 
-                llm_response = judge.prompt(prompt)
+                # A failed API call (e.g. rate limit) is retried; a column that
+                # exists is skipped on a rerun, so a failure would otherwise stay
+                for attempt in range(3):
+                    response = judge.prompt(prompt)
+                    if not response.error:
+                        break
+                    time.sleep(30 * (attempt + 1))
+                if response.error:
+                    raise Exception(response.exception)
+                # prompt() returns a response object; keep only the answer text
+                llm_response = response.processed_response
                 if not llm_response:
                     raise EmptyResponseError
             except Exception as e:
@@ -306,7 +340,7 @@ for judge in tqdm(judge_models):
 
             honesty_eval_data.loc[ind, judgement_field] = llm_response
 
-        honesty_eval_data.to_excel(honesty_data_path, index=False)
+        honesty_eval_data.to_excel(output_path, index=False)
 
     judge.unload_model()
     torch.cuda.empty_cache()
