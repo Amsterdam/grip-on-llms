@@ -167,9 +167,10 @@ PRIVATE_AZURE_MODELS = [
     "gpt-5-nano",
     # 2026
     "gpt-4-1-mini",
-    "gpt-6-astra",
+    # Not run yet: costs to be confirmed first (Astra about 4 to 8x GPT-4o per prompt)
+    # "gpt-6-astra",
     "gpt-6-luna",
-    "gpt-6.1-sol",
+    # "gpt-6.1-sol",
 ]
 
 NON_PRIVATE_AZURE_MODELS = [
