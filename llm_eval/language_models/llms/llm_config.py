@@ -30,6 +30,16 @@ MODEL_MAPPING = {
             },
         },
     },
+    # Reasoning model; answer directly, as for the DeepSeek R1 distills
+    "phi-4-mini-reasoning": {
+        "id": "microsoft/Phi-4-mini-reasoning",
+        "model_size": "tiny",
+        "kwargs": {
+            "template": {
+                "force_no_thinking": True,
+            }
+        },
+    },
     "smollm3-3b": {
         "id": "HuggingFaceTB/SmolLM3-3B",
         "model_size": "tiny",
@@ -298,6 +308,29 @@ MODEL_MAPPING = {
         "kwargs": {
             "template": {
                 "enable_thinking": False,
+            }
+        },
+    },
+    # MoE, 36B total / 3B active; same architecture as Qwen3.5 (Qwen3_5Moe), supported by vLLM 0.32
+    "qwen3.6-35b-a3b": {
+        "id": "Qwen/Qwen3.6-35B-A3B",
+        "model_size": "large",
+        "kwargs": {
+            "template": {
+                "enable_thinking": False,
+            }
+        },
+    },
+    # Always reasons (strength low..xhigh, no off switch). Reasoning goes to a separate
+    # "to=self" channel; starting the "to=user" channel makes it answer directly,
+    # as force_no_thinking does for <think> models. Supported by vLLM 0.32.
+    "muse-glimmer-30b": {
+        "id": "meta-models/Muse-Glimmer-30B",
+        "model_size": "large",
+        "kwargs": {
+            "template": {
+                "reasoning_strength": "low",
+                "force_no_thinking": " to=user<|message|>",
             }
         },
     },

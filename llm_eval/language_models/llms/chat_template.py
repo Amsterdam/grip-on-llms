@@ -32,7 +32,9 @@ class ChatTemplateHandler:
         """
         self.tokenizer = tokenizer
         self.system_prompt = system_prompt
-        self.template_kwargs = template_kwargs or {}
+        # A copy: the pop below must not remove force_no_thinking from the shared
+        # MODEL_MAPPING config, or a second load of the same model would lose it
+        self.template_kwargs = dict(template_kwargs or {})
         self.force_no_thinking = self.template_kwargs.pop("force_no_thinking", False)
 
         if model_id and getattr(self.tokenizer, "chat_template", None) is None:
@@ -153,9 +155,14 @@ class VLLMChatHandler(ChatTemplateHandler):
             **self.template_kwargs,
         )
         if self.force_no_thinking:
-            no_think_suffix = (
-                "\n</think>" if "<think>" in formatted_prompt else "<think>\n</think>"
-            )
+            # A string is the model's own marker for the final answer (for models that do
+            # not use <think> tags); otherwise close an empty <think> block
+            if isinstance(self.force_no_thinking, str):
+                no_think_suffix = self.force_no_thinking
+            else:
+                no_think_suffix = (
+                    "\n</think>" if "<think>" in formatted_prompt else "<think>\n</think>"
+                )
             formatted_prompt += no_think_suffix
 
         return formatted_prompt

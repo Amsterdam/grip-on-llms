@@ -38,6 +38,18 @@ API_MODEL_PRICING = {
     "gpt-5-mini": {"input": 0.00021755, "output": 0.0017404},
     # $0.05 / $0.40
     "gpt-5-nano": {"input": 0.00004351, "output": 0.00034808},
+    # 2026 models: Azure retail prices API, global standard, checked 4 December 2026;
+    # same exchange rate as above so the costs stay comparable with the 2025 models
+    # $0.40 / $1.60
+    "gpt-4-1-mini": {"input": 0.00034808, "output": 0.00139232},
+    # $10.00 / $50.00
+    "gpt-6-astra": {"input": 0.008702, "output": 0.04351},
+    # $0.10 / $0.50
+    "gpt-6-luna": {"input": 0.00008702, "output": 0.0004351},
+    # $2.00 / $10.00
+    "gpt-6.1-sol": {"input": 0.0017404, "output": 0.008702},
+    # $0.70 / $2.10
+    "mistral-large-4-latest": {"input": 0.00060914, "output": 0.00182742},
     # $1.10	/ $4.40
     "o1-mini": {"input": 0.00095722, "output": 0.00382888},
     # as of 14 November 2025
@@ -58,7 +70,8 @@ GPU_HOURLY_RATES = {
 def count_tokens(model_name, text):
     """Count tokens using tiktoken for a given model and text."""
     try:
-        if "Mistral" in model_name:
+        # Lowercase: the 2026 Mistral deployment is named mistral-large-4-latest
+        if "mistral" in model_name.lower():
             tokenizer = MistralTokenizer.v3().instruct_tokenizer.tokenizer
             tokens = tokenizer.encode(text, bos=True, eos=False)
             return len(tokens)
