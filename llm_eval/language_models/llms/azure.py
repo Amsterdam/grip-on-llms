@@ -153,10 +153,19 @@ class AzureLLM(BaseLLM):
                 error_str = str(e)
                 logging.error(f"{self.model_name} failed: {error_str}")
 
-                # Allowed reasons to retry: currently only 401s
+                # Allowed reasons to retry: 401s, and rate limits (429) and connection errors
+                # (the first call after renewing the credentials often fails with one)
                 if "401" in error_str and attempt < max_retries - 1:
                     logging.warning(f"Renewing credentials (attempt {attempt + 1}/{max_retries})")
                     self._reset_credentials()
+                    continue
+
+                if ("429" in error_str or "Connection error" in error_str) and (
+                    attempt < max_retries - 1
+                ):
+                    wait = 30 * (attempt + 1)
+                    logging.warning(f"Retrying in {wait}s (attempt {attempt + 1}/{max_retries})")
+                    time.sleep(wait)
                     continue
 
                 # in all other cases or if max_retries are reached -> no retrying, just move on

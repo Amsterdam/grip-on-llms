@@ -14,8 +14,6 @@ import logging
 from llm_eval.language_models.llms.azure import AzureLLM
 from llm_eval.language_models.llms.huggingface import HuggingFaceLLM
 from llm_eval.language_models.llms.llm_config import MODEL_MAPPING
-from llm_eval.language_models.llms.vllm_llm import VLLMLlm
-from llm_eval.language_models.llms.vllm_profiles import get_optimal_vllm_config
 
 
 class LLMRouter:
@@ -79,6 +77,11 @@ class LLMRouter:
                 uses_api=uses_api,
             )
         elif provider == "vllm":
+            # Imported here, not at the top: vLLM is large and only needed for local models,
+            # so a machine that only calls Azure (e.g. for judging) can run without it
+            from llm_eval.language_models.llms.vllm_llm import VLLMLlm
+            from llm_eval.language_models.llms.vllm_profiles import get_optimal_vllm_config
+
             model_config = MODEL_MAPPING.get(model_name, {})
             model_id = model_config.get("id", model_name)
             model_size = model_config.get("model_size")
