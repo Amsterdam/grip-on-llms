@@ -116,6 +116,7 @@ HF_MODELS = [
     "fietje-2-instruct",
     "geitje-7b-ultra",
     "phi-4-mini-instruct",
+    "phi-4-mini-reasoning",
     "phi-4-14b",
     "falcon3-7b-instruct",
     "olmo-7b-instruct",
@@ -133,6 +134,7 @@ HF_MODELS = [
     "qwen3.5-4b",
     "qwen3.5-9b",
     "qwen3.8-27b",
+    "qwen3.6-35b-a3b",
     "gemma-12b-instruct",
     "gemma-27b-instruct",
     "gemma-4-e4b-instruct",
@@ -140,10 +142,12 @@ HF_MODELS = [
     "gemma-4-26b-a4b-instruct",
     "gemma-4-31b-instruct",
     "smollm3-3b",
+    "muse-glimmer-30b",
     "aya-expanse-32b",
     "command-r7b",
     "apertus-8b-instruct",
-    "apertus-v1.5-8b",
+    # Dropped in 2026: vLLM 0.32 / transformers 5.19 cannot load Apertus1p5ForConditionalGeneration
+    # "apertus-v1.5-8b",
     "apertus-70b-instruct-quantized",
     "granite-4.2-3b",
     "granite-4.2-8b",
@@ -153,7 +157,8 @@ HF_MODELS = [
     "deepseek-r1-distill-qwen-32b",
     "deepseek-r1-distill-llama-70b-awq",
     "moonlight-16b-a3b-instruct",
-    "kimi-linear-48b-a3b-instruct",
+    # Dropped in 2026: vLLM 0.32 JIT-compiles a fused MoE kernel for it that fails
+    # "kimi-linear-48b-a3b-instruct",
 ]
 
 PRIVATE_AZURE_MODELS = [
@@ -162,12 +167,19 @@ PRIVATE_AZURE_MODELS = [
     "gpt-5",
     "gpt-5-mini",
     "gpt-5-nano",
+    # 2026
+    "gpt-4-1-mini",
+    "gpt-6-astra",
+    "gpt-6-luna",
+    "gpt-6.1-sol",
 ]
 
 NON_PRIVATE_AZURE_MODELS = [
     "o1-mini",
     "Llama-3-3-70B-Instruct",
     "Llama-4-Maverick-17B-128E-Instruct-FP8",
+    # 2026
+    "mistral-large-4-latest",
 ]
 
 AZURE_MODELS = PRIVATE_AZURE_MODELS + NON_PRIVATE_AZURE_MODELS

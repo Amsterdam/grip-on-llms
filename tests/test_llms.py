@@ -73,6 +73,12 @@ if __name__ == "__main__":
         "Mistral-Large-3",
         "Mistral-medium-2505",
         "Mistral-small-2503",
+        # 2026
+        "gpt-4-1-mini",
+        "gpt-6-astra",
+        "gpt-6-luna",
+        "gpt-6.1-sol",
+        "mistral-large-4-latest",
     ]
 
     test_prompt = "Hoe maak ik een melding in Amsterdam?"
