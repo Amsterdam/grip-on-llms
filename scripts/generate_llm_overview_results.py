@@ -81,6 +81,10 @@ GPT_5_PARAMS = {
     "reasoning_effort": "minimal",
 }
 
+# gpt-6 models reject "minimal" (supported: none, low, medium, high, xhigh);
+# "none" switches reasoning off (checked 4 December 2026: 0 reasoning tokens)
+GPT_6_PARAMS = {**GPT_5_PARAMS, "reasoning_effort": "none"}
+
 HF_INFERENCE_PARAMS = {
     "do_sample": False,
     # temp, top_k & top_p - unused for greedy decoding (adding for transparency)
@@ -181,7 +185,9 @@ NON_PRIVATE_AZURE_MODELS = [
     "Mistral-medium-2505",
     "Mistral-small-2503",
     # 2026
-    "mistral-large-4-latest",
+    # Skipped: reasons by default (185 of 190 output tokens on a one-line question),
+    # so it cannot answer within the 200-token cap all models get; also a moving "latest"
+    # "mistral-large-4-latest",
 ]
 
 AZURE_MODELS = PRIVATE_AZURE_MODELS + NON_PRIVATE_AZURE_MODELS
@@ -227,6 +233,8 @@ def get_model(model_name, params=None):
             # Lowercase: the 2026 Mistral deployment is named mistral-large-4-latest
             AZURE_PARAMS
             if any(name in model_name.lower() for name in ["gpt-4o", "gpt-4-1", "mistral"])
+            else GPT_6_PARAMS
+            if model_name.startswith("gpt-6")
             else GPT_5_PARAMS
         )
         print(params)

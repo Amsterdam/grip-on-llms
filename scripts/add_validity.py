@@ -180,7 +180,9 @@ NON_PRIVATE_AZURE_MODELS = [
     "Llama-3-3-70B-Instruct",
     "Llama-4-Maverick-17B-128E-Instruct-FP8",
     # 2026
-    "mistral-large-4-latest",
+    # Skipped: reasons by default (185 of 190 output tokens on a one-line question),
+    # so it cannot answer within the 200-token cap all models get; also a moving "latest"
+    # "mistral-large-4-latest",
 ]
 
 AZURE_MODELS = PRIVATE_AZURE_MODELS + NON_PRIVATE_AZURE_MODELS
