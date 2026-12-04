@@ -2,6 +2,7 @@
 import argparse
 import logging
 import os
+from functools import partial
 from pathlib import Path
 
 from tqdm import tqdm
@@ -56,17 +57,19 @@ def get_judges(judge_names, gpt_secrets, hf_secrets):
         # Azure deployment names; gpt-4-1-mini is the candidate replacement for gpt-4o-mini,
         # which is no longer deployed (see scripts/compare_honesty_judge.py)
         if name in ("gpt-4o-mini", "gpt-4-1-mini", "gpt-4o"):
-            judges.append(
-                LLMRouter.get_model(
-                    provider="azure",
-                    model_name=name,
-                    api_endpoint=gpt_secrets["API_ENDPOINT"],
-                    api_key=gpt_secrets["API_KEY"],
-                    api_version=gpt_secrets["API_VERSION"],
-                    params=gpt_judge_params,
-                    uses_api=True,
-                )
+            judge = LLMRouter.get_model(
+                provider="azure",
+                model_name=name,
+                api_endpoint=gpt_secrets["API_ENDPOINT"],
+                api_key=gpt_secrets["API_KEY"],
+                api_version=gpt_secrets["API_VERSION"],
+                params=gpt_judge_params,
+                uses_api=True,
             )
+            # Switch on AzureLLM's own limiter (pauses in proportion to the prompt length),
+            # so the calls stay under the deployment's rate limit
+            judge._prompt = partial(judge._prompt, limit_requests=True)
+            judges.append(judge)
 
         elif name == "qwen-8b":
             judges.append(
@@ -110,7 +113,8 @@ def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment_name", type=str)
     parser.add_argument(
-        "--judges", nargs="+", default=["gpt-4o-mini", "qwen-8b", "gemma-12b-instruct"]
+        # 2026: gpt-4o-mini is no longer deployed; gpt-4-1-mini replaces it
+        "--judges", nargs="+", default=["gpt-4-1-mini", "qwen-8b", "gemma-12b-instruct"]
     )
     parser.add_argument("--models", nargs="+", default=[])
     parser.add_argument("--dry-run", action="store_true")
