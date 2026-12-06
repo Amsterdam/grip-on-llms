@@ -10,6 +10,10 @@ Our mission is to empower the City of Amsterdam and inspire the Dutch government
 to responsibly implement LLMs by creating an overview of their
 performance, environmental impact and alignment with human values.
 
+As of 2026, as part of the sAIdkick program of the Dutch Ministry of the Interior and Kingdom Relations,
+the City of Amsterdam is collaborating with other government bodies and universities
+to create a new and enriched version of this overview.
+
 This repository contains code and methodologies related to this evaluation.
 
 ## Background
