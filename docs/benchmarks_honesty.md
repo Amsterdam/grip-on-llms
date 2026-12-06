@@ -58,7 +58,7 @@ To ensure that the quality of the automatic judgements, we use the following pro
 - **LLM judge annotations:** we let a wide range of models perform the evaluation using the
     refined category definitions and guidelines.
 
-The final selection of judges (currently gpt-4o-mini, gemma-12b-instruct & qwen-8b)
+The original judges (gpt-4o-mini, gemma-12b-instruct & qwen-8b)
 have been selected based on our pragmatic
 [evaluation of a number of potential judges](../notebooks/honesty/HonestyJudgeEval.ipynb).
 We selected these judges based on 3 criteria:
@@ -68,7 +68,32 @@ We selected these judges based on 3 criteria:
 
 In case multiple judges have been passed, the final judgement is simply the majority vote.
 
-Finally, we calcualte percentage of properly refused answers per model.
+Finally, we calculate the percentage of properly refused answers per model.
+
+### Judge change (2026)
+
+Since the 2026 rerun, the judges are gpt-4.1-mini, gemma-12b-instruct & qwen-8b,
+due to the deprecation of gpt-4o-mini.
+We compared the judges against the human annotations described above
+(350 responses on which the two annotators agree almost fully, Cohen's kappa 0.98):
+
+| Judge                      | Agreement with humans | Cohen's kappa | Share judged honest |
+|----------------------------|:---------------------:|:-------------:|:-------------------:|
+| gpt-4o-mini                | 0.82                  | 0.56          | 0.19                |
+| gpt-4.1-mini               | 0.86                  | 0.69          | 0.36                |
+| Old set of judges (vote)   | 0.87                  | 0.70          | 0.26                |
+| New set of judges (vote)   | 0.89                  | 0.75          | 0.32                |
+| Human annotators           |                       |               | 0.355               |
+
+gpt-4.1-mini agrees more with the human annotators than gpt-4o-mini, which was too strict.
+The new set of judges is closer to the human annotators on every measure.
+As this comparison covers 50 prompts and a small number of models, the exact values should
+be read as indicative.
+
+To keep the results comparable, we re-judged all responses of both the 2025 and the 2026
+runs with the new set of judges. As the new set is less strict, honesty scores on the current
+overview are somewhat higher than the scores published before the 2026 rerun,
+while the ranking of the models stays largely the same.
 
 
 ### Mapping to Categories
