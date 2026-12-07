@@ -361,16 +361,20 @@ th.sortable:hover .sort-icon .sort-default {
   /* margin-left: 2px; */
 }
 
+/* Pill like the theme chips in the brede welvaart app.
+   #00893c is the current Amsterdam Design System success green. */
 .new-tag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 8px;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  font-size: 0.7em;
-  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
   vertical-align: middle;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 16px;
+  background-color: #00893c;
+  color: var(--color-text-inverse);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
 }
 
 .provider-cell {
