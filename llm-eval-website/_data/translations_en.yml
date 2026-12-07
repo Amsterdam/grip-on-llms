@@ -42,6 +42,7 @@ bias_disclaimer:
     the final bias scores can be incorrect or misleading.
     In these cases, we discard the scores.
 copyright_footer: "Grip on LLMs, City of Amsterdam"
+new_tag: NEW
 
 score_explanation:
   factuality:

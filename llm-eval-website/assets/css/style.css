@@ -361,6 +361,18 @@ th.sortable:hover .sort-icon .sort-default {
   /* margin-left: 2px; */
 }
 
+.new-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background-color: var(--color-success);
+  color: var(--color-text-inverse);
+  font-size: 0.7em;
+  font-weight: bold;
+  vertical-align: middle;
+}
+
 .provider-cell {
   padding: 12px;
   box-sizing: border-box;

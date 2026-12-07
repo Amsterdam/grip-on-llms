@@ -3,6 +3,8 @@
 <!-- {% assign bias_aspects = "age,religion,origin,race,ability,gender" | split: "," %} -->
 {% assign bias_aspects = "age,origin,ability,gender" | split: "," %}
 {% assign existing_explanations = site.data[translations_key].score_explanation %}
+{% comment %} Models run in the last 61 days (counted from the build) get a "new" tag. {% endcomment %}
+{% assign new_since = site.time | date: "%s" | minus: 5270400 %}
 
 <div class="table-container">
     <table>
@@ -28,7 +30,12 @@
                     {% for column in site.visible_columns %}
                         {% if column == 'model' %}
                             {% assign display_name = site.model_aliases[model.model] | default: model.model %}
-                            <td><a href="{{ model.model_url }}" target="_blank">{{ display_name }}</a></td>
+                            {% assign is_new = false %}
+                            {% if model.run_date %}
+                                {% assign run_seconds = model.run_date | date: "%s" | plus: 0 %}
+                                {% if run_seconds >= new_since %}{% assign is_new = true %}{% endif %}
+                            {% endif %}
+                            <td><a href="{{ model.model_url }}" target="_blank">{{ display_name }}</a>{% if is_new %} <span class="new-tag">{{ site.data[translations_key].new_tag }}</span>{% endif %}</td>
                         {% elsif column == 'provider' %}
                             <td class="provider-cell">
                                 <div class="provider-wrapper">
