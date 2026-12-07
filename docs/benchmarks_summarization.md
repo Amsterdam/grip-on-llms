@@ -28,7 +28,7 @@ and use the same scores (BERTScore),
 we simply average the scores from the different benchmarks.
 
 Afterwards, we use the following performance categories, based on recent reports of
-SARI scores in literature:
+BERTScore scores in literature:
 
 
 |           | Average BERTScore | Level     |
