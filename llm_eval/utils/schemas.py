@@ -17,6 +17,9 @@ class BenchCosts(BaseModel):
         None, description="Number of valid samples used in calculation"
     )
     method: Literal["api", "gpu", ""] = Field("", description="Cost calculation method")
+    cost_method: Literal["exact", "approximated", ""] = Field(
+        "", description="Whether costs are based on measured or estimated usage"
+    )
     error: bool = Field(default=False, description="Whether cost calculation failed")
 
     # API-specific fields
@@ -45,6 +48,8 @@ class LLMResponse(BaseModel):
     formatted_prompt: Union[str, List] = Field(default="")
     raw_response: str = ""
     processed_response: Optional[str] = None
+    token_counts: Optional[dict] = None  # {'input': x, 'output': y, 'reasoning': z}
+    finish_reason: Optional[str] = None
     error: bool = False
     exception: Optional[str] = None
 

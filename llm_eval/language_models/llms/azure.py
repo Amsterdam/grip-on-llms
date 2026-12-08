@@ -97,6 +97,18 @@ class AzureLLM(BaseLLM):
         conversation.append({"role": "user", "content": prompt})
         return conversation
 
+    def _get_token_counts(self, usage):
+        if not usage:
+            return None
+
+        # output includes the reasoning tokens
+        token_counts = {"input": usage.prompt_tokens, "output": usage.completion_tokens}
+        details = getattr(usage, "completion_tokens_details", None)
+        if details and details.reasoning_tokens is not None:
+            token_counts["reasoning"] = details.reasoning_tokens
+
+        return token_counts
+
     def _make_api_call(self, prompt, context, system, force_format):
         response = LLMResponse()
         response.raw_prompt = prompt
@@ -116,6 +128,8 @@ class AzureLLM(BaseLLM):
             response.exception = f"Request terminated with finish_reason: {finish_reason}"
 
         response.raw_response = api_response.choices[0].message.content or ""
+        response.finish_reason = finish_reason
+        response.token_counts = self._get_token_counts(api_response.usage)
 
         if response.raw_response == "":
             logging.warning("Empty response!")

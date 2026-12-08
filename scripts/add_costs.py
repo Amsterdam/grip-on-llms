@@ -94,6 +94,17 @@ def get_input_text(entry):
     return entry.prompt or ""
 
 
+def get_token_counts(model_name, entry):
+    """Reported token counts, estimated from the text if missing."""
+    if entry.token_counts:
+        return entry.token_counts
+
+    return {
+        "input": count_tokens(model_name, get_input_text(entry)),
+        "output": count_tokens(model_name, entry.raw_response),
+    }
+
+
 def calculate_api_costs(results):
     try:
         metadata = results.metadata
@@ -101,15 +112,10 @@ def calculate_api_costs(results):
         bench_name = metadata.benchmark.name
         pricing = API_MODEL_PRICING[model_name]
 
-        # Assuming single entry in formatted prompt?
-        inputs = [get_input_text(entry) for entry in results.run_output]
-        outputs = [entry.raw_response for entry in results.run_output]
-        n_input = sum(
-            count_tokens(model_name, input) for input in inputs if isinstance(input, str)
-        )
-        n_output = sum(
-            count_tokens(model_name, output) for output in outputs if isinstance(output, str)
-        )
+        token_counts = [get_token_counts(model_name, entry) for entry in results.run_output]
+        n_input = sum(counts["input"] for counts in token_counts)
+        n_output = sum(counts["output"] for counts in token_counts)
+        is_exact = all(entry.token_counts for entry in results.run_output)
 
         # consider pricing per 1000 tokens
         total_costs = n_input * pricing["input"] / 1000 + n_output * pricing["output"] / 1000
@@ -119,6 +125,7 @@ def calculate_api_costs(results):
             cost_per_prompt=total_costs / results.evaluation.total_samples,
             n_samples=results.evaluation.total_samples,
             method="api",
+            cost_method="exact" if is_exact else "approximated",
             error=False,
             api_pricing=pricing,
             token_counts={"input": n_input, "output": n_output},
@@ -148,6 +155,7 @@ def calculate_gpu_costs(results):
             cost_per_prompt=total_costs / results.evaluation.total_samples,
             n_samples=results.evaluation.total_samples,
             method="gpu",
+            cost_method="exact",
             error=False,
             gpu_type=device,
             duration_seconds=duration,

@@ -104,10 +104,14 @@ class HuggingFaceLLM(BaseLLM):
             # return_full_text=False,
             **self.params,
         )
-        output_text = self.tokenizer.decode(
-            output[0][generation_input["input_length"] :], skip_special_tokens=True
-        )
-        response.raw_response = output_text
+        output_ids = output[0][generation_input["input_length"] :]
+        response.raw_response = self.tokenizer.decode(output_ids, skip_special_tokens=True)
+        response.token_counts = {
+            "input": generation_input["input_length"],
+            "output": len(output_ids),
+        }
+        reached_limit = len(output_ids) >= self.params["max_new_tokens"]
+        response.finish_reason = "length" if reached_limit else "stop"
         return response
 
     def _process_batch(

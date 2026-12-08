@@ -204,6 +204,14 @@ class VLLMLlm(BaseLLM):
         self.params.stop = (self.params.stop or []) + all_tokens
         self.params.stop_token_ids = stop_token_ids
 
+    def _add_usage(self, response, output):
+        completion = output.outputs[0]
+        response.finish_reason = completion.finish_reason
+        response.token_counts = {
+            "input": len(output.prompt_token_ids),
+            "output": len(completion.token_ids),
+        }
+
     def _prompt(
         self,
         prompt: str,
@@ -245,6 +253,7 @@ class VLLMLlm(BaseLLM):
 
         # Extract the generated text
         response.raw_response = outputs[0].outputs[0].text
+        self._add_usage(response, outputs[0])
         return response
 
     def _process_batch(
@@ -311,6 +320,7 @@ class VLLMLlm(BaseLLM):
             response.formatted_prompt = formatted_prompts[i]
             if output.outputs:
                 response.raw_response = output.outputs[0].text
+                self._add_usage(response, output)
             else:
                 response.error = True
                 response.exception = "Empty response"
